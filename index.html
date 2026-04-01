@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GSM Network Performance Dashboard Using Real Mobile Data and MATLAB Analysis</title>
+  <meta name="description" content="Real-time GSM Network Performance Dashboard — MTC Mini Project."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- ══ HEADER ══════════════════════════════════════ -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 6l4 4 4-4 4 4 4-4 4 4"/><path d="M1 12l4 4 4-4 4 4 4-4 4 4"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">GSM Dashboard</span>
+          <span class="brand-sub">MTC Mini Project · Real-Time Data</span>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="header-badge" id="total-badge">0 Readings</span>
+        <span class="header-date" id="header-date"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══ LIVE STATUS BAR ══════════════════════════════ -->
+  <div class="live-bar" id="live-bar">
+    <div class="live-bar-left">
+      <span class="live-indicator">
+        <span class="live-dot" id="live-dot"></span>
+        <span id="live-status-text">Connecting…</span>
+      </span>
+      <span class="live-sep">·</span>
+      <span id="live-count-text">0 readings</span>
+      <span class="live-sep">·</span>
+      <span class="live-update-label">Updated: <span id="live-last-update">—</span></span>
+    </div>
+    <div class="live-bar-right">
+      <button class="live-pause-btn" id="live-pause-btn" onclick="toggleLivePause()">⏸ Pause</button>
+      <a class="live-mobile-link" href="mobile.html" target="_blank">📱 Phone Input</a>
+    </div>
+  </div>
+
+  <!-- ══ HERO ═════════════════════════════════════════ -->
+  <section class="hero" id="hero">
+    <div class="hero-bg-grid"></div>
+    <div class="hero-content">
+      <div class="hero-tag">Mathematical Theory of Communication — Real-Time Mode</div>
+      <h1 class="hero-title">GSM Network Performance Dashboard<br>Using Real Mobile Data and MATLAB Analysis</h1>
+      <p class="hero-subtitle">
+        Live campus signal analysis using <strong>two mobile phones</strong> — readings from Phone A
+        update this dashboard automatically every 2 seconds.
+      </p>
+      <div class="hero-pills">
+        <span class="pill pill-green">● RSSI Analysis</span>
+        <span class="pill pill-blue">● Call Drop Probability</span>
+        <span class="pill pill-orange">● Weak Zone Detection</span>
+        <span class="pill pill-purple">● Campus Coverage Map</span>
+      </div>
+    </div>
+    <div class="hero-wave">
+      <svg viewBox="0 0 1440 80" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0,40 C360,80 1080,0 1440,40 L1440,80 L0,80 Z" fill="var(--bg-main)"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ══ MAIN ══════════════════════════════════════════ -->
+  <main class="main-container" id="main">
+
+    <!-- ── ACTION BUTTONS ──────────────────────────── -->
+    <section class="section section--compact" id="section-actions">
+      <div class="action-bar">
+        <a href="installation.html" class="action-btn action-btn--blue">📍 Installation Recommendation</a>
+        <a href="admin.html" class="action-btn action-btn--purple">🗂️ Data Viewer</a>
+        <a href="/api/export/json" class="action-btn action-btn--green" download>📥 JSON</a>
+        <a href="/api/export/csv" class="action-btn action-btn--orange" download>📊 CSV</a>
+      </div>
+    </section>
+
+    <!-- ── KPI CARDS ────────────────────────────────── -->
+    <section class="section" id="section-kpi">
+      <div class="section-header">
+        <h2 class="section-title">Key Performance Indicators</h2>
+        <p class="section-desc" id="kpi-desc">Waiting for live data from Phone A…</p>
+      </div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+    </section>
+
+    <!-- ── CHARTS ROW 1 ─────────────────────────────── -->
+    <section class="section" id="section-charts1">
+      <div class="charts-row-2">
+
+        <!-- RSSI Line Chart -->
+        <div class="chart-card" id="chart-rssi-card">
+          <div class="chart-card-header">
+            <div>
+              <h3 class="chart-title">RSSI Signal Strength</h3>
+              <p class="chart-desc">Live signal strength across all readings (dBm)</p>
+            </div>
+            <div class="chart-legend-pills">
+              <span class="dot-legend strong">Strong ≥ −65</span>
+              <span class="dot-legend medium">Medium −65 to −85</span>
+              <span class="dot-legend weak">Weak &lt; −85</span>
+            </div>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas id="rssiChart" aria-label="RSSI line chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Call Success Bar Chart -->
+        <div class="chart-card" id="chart-call-card">
+          <div class="chart-card-header">
+            <div>
+              <h3 class="chart-title">Call Success vs Failure</h3>
+              <p class="chart-desc">Connected and dropped call counts with probability</p>
+            </div>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas id="callChart" aria-label="Call success bar chart"></canvas>
+          </div>
+          <div class="prob-badges" id="prob-badges"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── CHARTS ROW 2 ─────────────────────────────── -->
+    <section class="section" id="section-charts2">
+      <div class="charts-row-2">
+
+        <!-- Average RSSI by Location (replaces scatter) -->
+        <div class="chart-card" id="chart-location-card">
+          <div class="chart-card-header">
+            <div>
+              <h3 class="chart-title">Average RSSI by Location</h3>
+              <p class="chart-desc">Weakest locations shown first — highlights campus coverage gaps</p>
+            </div>
+          </div>
+          <div class="canvas-wrapper canvas-wrapper--tall">
+            <canvas id="locationChart" aria-label="Average RSSI by location chart"></canvas>
+          </div>
+        </div>
+
+        <!-- RSSI Histogram -->
+        <div class="chart-card" id="chart-hist-card">
+          <div class="chart-card-header">
+            <div>
+              <h3 class="chart-title">RSSI Distribution</h3>
+              <p class="chart-desc">Frequency histogram of signal strength values</p>
+            </div>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas id="histChart" aria-label="RSSI histogram"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── PROBABILITY & STATS ──────────────────────── -->
+    <section class="section" id="section-prob">
+      <div class="section-header">
+        <h2 class="section-title">Probability &amp; Statistical Analysis</h2>
+        <p class="section-desc">MTC Concepts: probability, mean &amp; variance, conditional probability — computed live from all readings.</p>
+      </div>
+      <div class="prob-grid" id="prob-grid"></div>
+    </section>
+
+    <!-- ── OBSERVATIONS TABLE ───────────────────────── -->
+    <section class="section" id="section-table">
+      <div class="section-header">
+        <h2 class="section-title">All Observations</h2>
+        <p class="section-desc">Live dataset from Phone A. Use filters or select rows to delete specific readings.</p>
+      </div>
+      <div class="filter-bar" id="filter-bar">
+        <button class="filter-btn active" data-filter="all" id="filter-all">All</button>
+        <button class="filter-btn" data-filter="Strong" id="filter-strong"><span class="quality-dot strong"></span> Strong</button>
+        <button class="filter-btn" data-filter="Medium" id="filter-medium"><span class="quality-dot medium"></span> Medium</button>
+        <button class="filter-btn" data-filter="Weak" id="filter-weak"><span class="quality-dot weak"></span> Weak</button>
+        <span class="filter-count" id="filter-count"></span>
+        <div style="flex:1"></div>
+        <button class="del-sel-btn" id="del-sel-btn" disabled onclick="deleteSelected()">🗑️ Delete Selected</button>
+      </div>
+      <div class="table-wrapper">
+        <table class="obs-table" id="obs-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="sel-all-cb" title="Select all" onchange="toggleSelectAll(this.checked)"/></th>
+              <th>#</th><th>Time</th><th>Location</th>
+              <th>RSSI (dBm)</th><th>Call</th><th>Quality</th>
+            </tr>
+          </thead>
+          <tbody id="obs-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ══ FOOTER ════════════════════════════════════════ -->
+  <footer class="site-footer" id="site-footer">
+    <div class="footer-inner">
+      <p>GSM Network Performance Dashboard Using Real Mobile Data and MATLAB Analysis</p>
+      <p>MTC Mini Project · 2026 · Node.js · HTML, CSS, JavaScript, Chart.js
+         &nbsp;·&nbsp; <a href="installation.html" style="color:inherit;opacity:.6">Installation Recommendation</a>
+         &nbsp;·&nbsp; <a href="admin.html" style="color:inherit;opacity:.6">Data Viewer</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

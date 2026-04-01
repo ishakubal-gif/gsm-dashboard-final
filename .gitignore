@@ -1,0 +1,10 @@
+# Node.js dependencies — do not commit, run "npm install" instead
+node_modules/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/settings.json
+
+# Environment variables (if added later)
+.env

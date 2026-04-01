@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Data Viewer — GSM Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root{
+      --bg:#0b0f1a;--bg-main:#0f1422;--bg-card:#151c2e;--bg-card2:#1a2236;
+      --border:rgba(255,255,255,.08);--border-hl:rgba(255,255,255,.14);
+      --txt:#e8ecf5;--txt2:#8b9ab8;--txt3:#4a5872;
+      --blue:#4f8ef7;--green:#34d399;--orange:#fb923c;
+      --red:#f87171;--yellow:#fbbf24;--purple:#a78bfa;
+      --c-strong:#34d399;--c-medium:#fbbf24;--c-weak:#f87171;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+    a{color:inherit;text-decoration:none}
+
+    /* Header */
+    .hdr{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 28px;height:62px;background:rgba(11,15,26,.94);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);flex-wrap:wrap}
+    .hdr-brand{display:flex;align-items:center;gap:10px}
+    .hdr-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--blue),var(--purple));border-radius:9px;display:grid;place-items:center;font-size:1rem;flex-shrink:0}
+    .hdr-title{font-size:.88rem;font-weight:700}
+    .hdr-sub{font-size:.68rem;color:var(--txt2)}
+    .back-btn{padding:6px 16px;border-radius:50px;border:1px solid var(--border);background:var(--bg-card);color:var(--txt2);font-size:.78rem;font-weight:600;transition:all .2s ease;white-space:nowrap}
+    .back-btn:hover{border-color:var(--border-hl);color:var(--txt)}
+
+    /* Controls bar */
+    .controls{padding:16px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bg-card)}
+    .ctrl-inp{background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--txt);font-family:'Inter',sans-serif;font-size:.82rem;outline:none;transition:border-color .2s ease;min-width:200px}
+    .ctrl-inp:focus{border-color:var(--blue)}
+    .ctrl-inp::placeholder{color:var(--txt3)}
+    select.ctrl-inp{cursor:pointer}
+    .btn{padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card2);color:var(--txt2);font-size:.78rem;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;white-space:nowrap;transition:all .2s ease}
+    .btn:hover{border-color:var(--border-hl);color:var(--txt)}
+    .btn-blue{border-color:rgba(79,142,247,.4);color:var(--blue);background:rgba(79,142,247,.08)}
+    .btn-blue:hover{background:rgba(79,142,247,.15)}
+    .btn-green{border-color:rgba(52,211,153,.4);color:var(--green);background:rgba(52,211,153,.08)}
+    .btn-green:hover{background:rgba(52,211,153,.15)}
+    .btn-red{border-color:rgba(248,113,113,.4);color:var(--red);background:rgba(248,113,113,.08)}
+    .btn-red:hover{background:rgba(248,113,113,.15)}
+    .btn-red:disabled{opacity:.4;cursor:not-allowed}
+    .ctrl-sep{flex:1}
+    .count-badge{font-size:.78rem;color:var(--txt2);white-space:nowrap}
+
+    /* Table wrap */
+    .table-outer{padding:0 28px 60px}
+    .table-wrap{overflow-x:auto;border-radius:16px;border:1px solid var(--border);margin-top:16px}
+    table{width:100%;border-collapse:collapse;font-size:.83rem}
+    thead tr{background:var(--bg-card2)}
+    th{padding:12px 14px;text-align:left;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--txt3);border-bottom:1px solid var(--border);white-space:nowrap}
+    td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--txt2)}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(255,255,255,.02)}
+    tr.selected td{background:rgba(79,142,247,.06)}
+    input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);cursor:pointer}
+    td.mono{font-family:'JetBrains Mono',monospace;font-size:.82rem}
+    .rssi-val{font-family:'JetBrains Mono',monospace;font-weight:600}
+    .rssi-val.s{color:var(--c-strong)}.rssi-val.m{color:var(--c-medium)}.rssi-val.w{color:var(--c-weak)}
+    .call-pill{padding:3px 10px;border-radius:50px;font-size:.72rem;font-weight:700;white-space:nowrap}
+    .call-pill.ok{background:rgba(52,211,153,.12);color:var(--c-strong)}
+    .call-pill.fail{background:rgba(248,113,113,.12);color:var(--c-weak)}
+    .q-badge{padding:3px 10px;border-radius:50px;font-size:.72rem;font-weight:700}
+    .q-badge.Strong{background:rgba(52,211,153,.15);color:var(--c-strong)}
+    .q-badge.Medium{background:rgba(251,191,36,.15);color:var(--c-medium)}
+    .q-badge.Weak{background:rgba(248,113,113,.15);color:var(--c-weak)}
+
+    /* Empty / loading states */
+    .empty{text-align:center;padding:60px 20px;color:var(--txt3)}
+    .spinner{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* Toast */
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:12px 22px;font-size:.85rem;font-weight:600;z-index:999;transition:transform .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;pointer-events:none}
+    .toast.show{transform:translateX(-50%) translateY(0)}
+    .toast.ok{border-color:rgba(52,211,153,.5);color:var(--c-strong)}
+    .toast.err{border-color:rgba(248,113,113,.5);color:var(--c-weak)}
+
+    @media(max-width:600px){
+      .hdr,.controls,.table-outer{padding-left:14px;padding-right:14px}
+      .ctrl-sep{display:none}
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="hdr">
+  <div class="hdr-brand">
+    <div class="hdr-icon">🗂️</div>
+    <div>
+      <div class="hdr-title">Data Viewer</div>
+      <div class="hdr-sub">All GSM Readings · Live from Server</div>
+    </div>
+  </div>
+  <a class="back-btn" href="/">← Dashboard</a>
+</header>
+
+<!-- Controls -->
+<div class="controls">
+  <input class="ctrl-inp" id="search-inp" type="text" placeholder="🔍 Search by location…" oninput="applyFilters()"/>
+  <select class="ctrl-inp" id="qual-filter" onchange="applyFilters()">
+    <option value="">All Quality</option>
+    <option value="Strong">Strong</option>
+    <option value="Medium">Medium</option>
+    <option value="Weak">Weak</option>
+  </select>
+  <select class="ctrl-inp" id="call-filter" onchange="applyFilters()">
+    <option value="">All Calls</option>
+    <option value="1">Connected</option>
+    <option value="0">Dropped</option>
+  </select>
+  <button class="btn btn-red" id="del-btn" disabled onclick="deleteSelected()">🗑️ Delete Selected</button>
+  <div class="ctrl-sep"></div>
+  <a class="btn btn-green" href="/api/export/json" download>📥 JSON</a>
+  <a class="btn btn-blue" href="/api/export/csv" download>📊 CSV</a>
+  <span class="count-badge" id="count-badge">Loading…</span>
+</div>
+
+<!-- Table -->
+<div class="table-outer">
+  <div class="table-wrap" id="table-wrap">
+    <div class="empty"><div class="spinner"></div><p>Loading…</p></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════════════════
+const API = window.location.protocol === 'file:'
+  ? 'http://localhost:3000/api'
+  : `${window.location.origin}/api`;
+
+let allObs     = [];   // all readings from server (full dataset)
+let selectedIds = new Set();
+
+// ── Load data ───────────────────────────────────────────────
+async function loadData() {
+  try {
+    const r = await fetch(`${API}/data`, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    allObs = (j.observations || []).slice().reverse();  // newest first
+    renderTable();
+  } catch (e) {
+    document.getElementById('table-wrap').innerHTML =
+      `<div class="empty"><p>❌ Could not load data: ${e.message}</p><p style="margin-top:8px;font-size:.78rem">Is the server running? Start it with <code>node server.js</code></p></div>`;
+    document.getElementById('count-badge').textContent = 'Offline';
+  }
+}
+
+// ── Apply filters ───────────────────────────────────────────
+function applyFilters() {
+  renderTable();
+}
+
+function getFiltered() {
+  const q    = document.getElementById('search-inp').value.toLowerCase();
+  const qual = document.getElementById('qual-filter').value;
+  const call = document.getElementById('call-filter').value;
+  return allObs.filter(o => {
+    if (q    && !o.location.toLowerCase().includes(q)) return false;
+    if (qual && o.quality !== qual) return false;
+    if (call !== '' && String(o.call_success) !== call) return false;
+    return true;
+  });
+}
+
+// ── Render table ────────────────────────────────────────────
+function renderTable() {
+  const wrap    = document.getElementById('table-wrap');
+  const filtered = getFiltered();
+
+  const badge = document.getElementById('count-badge');
+  badge.textContent = `${filtered.length} of ${allObs.length} readings`;
+
+  if (!filtered.length) {
+    wrap.innerHTML = `<div class="empty"><p>No readings match the current filter.</p></div>`;
+    return;
+  }
+
+  const rows = filtered.map(o => {
+    const rc  = o.rssi >= -65 ? 's' : o.rssi >= -85 ? 'm' : 'w';
+    const sel = selectedIds.has(Number(o.id)) ? 'selected' : '';
+    const ts  = o.timestamp ? new Date(o.timestamp).toLocaleString('en-IN') : '—';
+    return `<tr class="${sel}" data-id="${o.id}">
+      <td><input type="checkbox" class="row-cb" value="${o.id}" ${sel?'checked':''} onchange="onCheck(${o.id},this.checked)"/></td>
+      <td class="mono">${o.id}</td>
+      <td class="mono">${o.time}</td>
+      <td>${o.location}</td>
+      <td class="rssi-val ${rc}">${o.rssi} dBm</td>
+      <td>${o.call_success ? '<span class="call-pill ok">✅ Connected</span>' : '<span class="call-pill fail">❌ Dropped</span>'}</td>
+      <td><span class="q-badge ${o.quality}">${o.quality}</span></td>
+      <td class="mono" style="font-size:.72rem;color:var(--txt3)">${ts}</td>
+    </tr>`;
+  }).join('');
+
+  const allCbChecked = filtered.length > 0 && filtered.every(o => selectedIds.has(Number(o.id)));
+  wrap.innerHTML = `
+    <table>
+      <thead><tr>
+        <th><input type="checkbox" id="sa-cb" ${allCbChecked?'checked':''} onchange="toggleAll(this.checked)"/></th>
+        <th>#</th><th>Time</th><th>Location</th>
+        <th>RSSI</th><th>Call</th><th>Quality</th><th>Timestamp</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+
+  // Re-attach select-all indeterminate state
+  const saCb = document.getElementById('sa-cb');
+  if (saCb) saCb.indeterminate = selectedIds.size > 0 && !allCbChecked;
+  updateDelBtn();
+}
+
+// ── Checkbox logic ──────────────────────────────────────────
+function onCheck(id, checked) {
+  if (checked) selectedIds.add(Number(id)); else selectedIds.delete(Number(id));
+  renderTable();
+}
+function toggleAll(checked) {
+  getFiltered().forEach(o => {
+    if (checked) selectedIds.add(Number(o.id)); else selectedIds.delete(Number(o.id));
+  });
+  renderTable();
+}
+function updateDelBtn() {
+  const btn = document.getElementById('del-btn');
+  if (!btn) return;
+  btn.disabled = selectedIds.size === 0;
+  btn.textContent = selectedIds.size > 0 ? `🗑️ Delete Selected (${selectedIds.size})` : '🗑️ Delete Selected';
+}
+
+// ── Delete selected ─────────────────────────────────────────
+async function deleteSelected() {
+  if (selectedIds.size === 0) return;
+  const ids = [...selectedIds];
+  if (!confirm(`Permanently delete ${ids.length} reading(s)?`)) return;
+  try {
+    const r = await fetch(`${API}/delete-selected`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    toast(`✅ Deleted ${d.deleted} reading(s)`, 'ok');
+    selectedIds.clear();
+    await loadData();   // refresh from server
+  } catch (e) {
+    toast(`❌ ${e.message}`, 'err');
+  }
+}
+
+// ── Toast ────────────────────────────────────────────────────
+let tTimer;
+function toast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `toast ${type} show`;
+  clearTimeout(tTimer); tTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── Start ────────────────────────────────────────────────────
+loadData();
+// Auto-refresh every 15 seconds
+setInterval(loadData, 15000);
+</script>
+</body>
+</html>

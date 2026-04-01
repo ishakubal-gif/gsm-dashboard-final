@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Campus Installation Recommendation — GSM Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#0b0f1a; --bg-main:#0f1422; --bg-card:#151c2e; --bg-card2:#1a2236;
+      --border:rgba(255,255,255,.08); --border-hl:rgba(255,255,255,.14);
+      --txt:#e8ecf5; --txt2:#8b9ab8; --txt3:#4a5872;
+      --blue:#4f8ef7; --green:#34d399; --orange:#fb923c;
+      --red:#f87171; --yellow:#fbbf24; --purple:#a78bfa; --cyan:#22d3ee;
+      --c-strong:#34d399; --c-medium:#fbbf24; --c-weak:#f87171;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+    a{color:inherit;text-decoration:none}
+
+    /* Header */
+    .hdr{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:62px;background:rgba(11,15,26,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+    .hdr-brand{display:flex;align-items:center;gap:10px}
+    .hdr-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--blue),var(--purple));border-radius:9px;display:grid;place-items:center;font-size:1rem}
+    .hdr-title{font-size:.88rem;font-weight:700}
+    .hdr-sub{font-size:.68rem;color:var(--txt2)}
+    .back-btn{padding:6px 16px;border-radius:50px;border:1px solid var(--border);background:var(--bg-card);color:var(--txt2);font-size:.78rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .2s ease}
+    .back-btn:hover{border-color:var(--border-hl);color:var(--txt)}
+
+    /* Hero */
+    .hero{padding:56px 28px 70px;background:linear-gradient(180deg,rgba(79,142,247,.07) 0%,transparent 100%);border-bottom:1px solid var(--border);text-align:center;position:relative}
+    .hero-tag{display:inline-block;padding:5px 18px;border-radius:50px;border:1px solid rgba(79,142,247,.3);background:rgba(79,142,247,.08);color:var(--blue);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:16px}
+    .hero h1{font-size:2rem;font-weight:800;line-height:1.2;margin-bottom:14px;background:linear-gradient(135deg,var(--txt) 0%,var(--blue) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .hero p{font-size:.95rem;color:var(--txt2);max-width:640px;margin:0 auto 20px;line-height:1.6}
+    .disclaimer-pill{display:inline-flex;align-items:center;gap:7px;padding:8px 18px;border-radius:50px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);color:var(--yellow);font-size:.78rem;font-weight:600}
+
+    /* Main */
+    .main{max-width:1140px;margin:0 auto;padding:48px 28px 80px;display:flex;flex-direction:column;gap:52px}
+
+    /* Section */
+    .section-hdr{margin-bottom:22px}
+    .section-hdr h2{font-size:1.25rem;font-weight:700;margin-bottom:5px}
+    .section-hdr p{font-size:.85rem;color:var(--txt2);line-height:1.5}
+
+    /* Card */
+    .card{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:24px}
+    .cards2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .cards3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+
+    /* Chart wrapper */
+    .chart-wrap{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:20px 24px}
+    .chart-inner{position:relative;min-height:320px}
+
+    /* Stat table */
+    .loc-table{width:100%;border-collapse:collapse;font-size:.84rem}
+    .loc-table th{padding:10px 14px;text-align:left;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--txt3);border-bottom:1px solid var(--border);background:var(--bg-card2)}
+    .loc-table td{padding:11px 14px;border-bottom:1px solid var(--border)}
+    .loc-table tr:last-child td{border-bottom:none}
+    .loc-table tr:hover td{background:rgba(255,255,255,.02)}
+    .rssi-val{font-family:'JetBrains Mono',monospace;font-weight:600}
+    .rssi-val.s{color:var(--c-strong)}.rssi-val.m{color:var(--c-medium)}.rssi-val.w{color:var(--c-weak)}
+    .q-badge{padding:3px 10px;border-radius:50px;font-size:.72rem;font-weight:700}
+    .q-badge.Strong{background:rgba(52,211,153,.15);color:var(--c-strong)}
+    .q-badge.Medium{background:rgba(251,191,36,.15);color:var(--c-medium)}
+    .q-badge.Weak{background:rgba(248,113,113,.15);color:var(--c-weak)}
+    .sev-bar{height:6px;border-radius:50px;background:linear-gradient(90deg,var(--c-strong),var(--c-medium),var(--c-weak));position:relative;overflow:hidden;width:100px}
+    .sev-fill{height:100%;background:rgba(0,0,0,.4);position:absolute;right:0;top:0}
+
+    /* Recommendation cards */
+    .rec-primary{background:linear-gradient(135deg,rgba(248,113,113,.15),rgba(248,113,113,.05));border:1px solid rgba(248,113,113,.35);border-radius:18px;padding:24px;position:relative}
+    .rec-secondary{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:20px}
+    .rec-badge{display:inline-block;padding:4px 14px;border-radius:50px;font-size:.72rem;font-weight:700;margin-bottom:12px}
+    .rec-badge.primary{background:rgba(248,113,113,.2);color:var(--c-weak)}
+    .rec-badge.secondary{background:rgba(251,191,36,.15);color:var(--c-medium)}
+    .rec-location{font-size:1.15rem;font-weight:800;margin-bottom:8px}
+    .rec-rssi{font-family:'JetBrains Mono',monospace;font-size:.88rem;color:var(--c-weak)}
+    .rec-reason{font-size:.82rem;color:var(--txt2);line-height:1.55;margin-top:10px}
+
+    /* Logic steps */
+    .logic-step{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
+    .logic-step:last-child{border-bottom:none}
+    .step-num{width:28px;height:28px;border-radius:50%;background:rgba(79,142,247,.15);border:1px solid rgba(79,142,247,.3);color:var(--blue);font-size:.8rem;font-weight:800;display:grid;place-items:center;flex-shrink:0;margin-top:2px}
+    .step-body h4{font-size:.88rem;font-weight:700;margin-bottom:4px}
+    .step-body p{font-size:.82rem;color:var(--txt2);line-height:1.5}
+
+    /* MTC Concepts */
+    .concept-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+    .concept-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:20px}
+    .concept-card:hover{border-color:var(--border-hl);transform:translateY(-2px);transition:all .2s ease}
+    .cc-icon{font-size:1.6rem;margin-bottom:10px}
+    .cc-name{font-size:.9rem;font-weight:700;margin-bottom:6px;color:var(--txt)}
+    .cc-tag{display:inline-block;padding:3px 10px;border-radius:50px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.2);color:var(--cyan);font-size:.68rem;font-weight:700;margin-bottom:12px}
+    .cc-row{margin-bottom:8px;font-size:.8rem;line-height:1.5}
+    .cc-row strong{color:var(--txt);font-weight:600}
+    .cc-row span{color:var(--txt2)}
+
+    /* Disclaimer */
+    .disclaimer{background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.2);border-radius:16px;padding:20px 24px;display:flex;gap:14px}
+    .disc-icon{font-size:1.4rem;flex-shrink:0}
+    .disc-body h4{font-size:.9rem;font-weight:700;color:var(--yellow);margin-bottom:6px}
+    .disc-body p{font-size:.82rem;color:var(--txt2);line-height:1.55}
+
+    /* Loading */
+    .loading{text-align:center;padding:60px 20px;color:var(--txt3);font-size:.9rem}
+    .spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    @media(max-width:700px){
+      .cards2,.cards3,.concept-grid{grid-template-columns:1fr}
+      .hero h1{font-size:1.5rem}
+      .main{padding:32px 16px 60px}
+      .hdr{padding:0 16px}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────── -->
+<header class="hdr">
+  <div class="hdr-brand">
+    <div class="hdr-icon">📍</div>
+    <div>
+      <div class="hdr-title">Installation Recommendation</div>
+      <div class="hdr-sub">GSM Dashboard · Campus Coverage Analysis</div>
+    </div>
+  </div>
+  <a class="back-btn" href="/">← Back to Dashboard</a>
+</header>
+
+<!-- ── Hero ───────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-tag">Academic Signal Coverage Analysis</div>
+  <h1>Campus GSM Installation Recommendation</h1>
+  <p>Based on collected RSSI readings, this page identifies the weakest signal zones on campus and suggests where a GSM signal repeater would most improve connectivity.</p>
+  <div class="disclaimer-pill">⚠️ Academic approximation — not a professional RF planning tool</div>
+</section>
+
+<!-- ── Main content ───────────────────────────────── -->
+<main class="main" id="page-main">
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>Loading readings from server…</p>
+  </div>
+</main>
+
+<!-- Chart.js → required for RSSI-by-location bar chart -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+// ════════════════════════════════════════════════════════════
+//  CONFIG — auto-detects API origin (localhost / LAN / Render)
+// ════════════════════════════════════════════════════════════
+const API = window.location.protocol === 'file:'
+  ? 'http://localhost:3000/api'
+  : `${window.location.origin}/api`;
+
+// Thresholds — must match server.js and script.js
+const STRONG = -65;
+const WEAK   = -85;
+
+// Same fallback data as script.js (for offline use)
+const FALLBACK = [
+  {id:1,time:'09:00',location:'Outdoor - Open Ground',rssi:-55,call_success:1,quality:'Strong'},
+  {id:2,time:'09:10',location:'Outdoor - Rooftop',rssi:-58,call_success:1,quality:'Strong'},
+  {id:3,time:'09:20',location:'Indoor - Near Window',rssi:-63,call_success:1,quality:'Strong'},
+  {id:4,time:'09:35',location:'Indoor - Classroom Center',rssi:-70,call_success:1,quality:'Medium'},
+  {id:5,time:'09:50',location:'Indoor - Library',rssi:-74,call_success:1,quality:'Medium'},
+  {id:6,time:'10:05',location:'Indoor - Corridor',rssi:-68,call_success:1,quality:'Medium'},
+  {id:7,time:'10:20',location:'Indoor - Ground Floor Room',rssi:-77,call_success:1,quality:'Medium'},
+  {id:8,time:'10:35',location:'Indoor - Basement Staircase',rssi:-88,call_success:0,quality:'Weak'},
+  {id:9,time:'10:50',location:'Indoor - Basement Center',rssi:-97,call_success:0,quality:'Weak'},
+  {id:10,time:'11:05',location:'Indoor - Underground Parking',rssi:-104,call_success:0,quality:'Weak'},
+  {id:11,time:'11:20',location:'Indoor - Elevator',rssi:-112,call_success:0,quality:'Weak'},
+  {id:12,time:'11:40',location:'Indoor - Server Room',rssi:-91,call_success:0,quality:'Weak'},
+  {id:13,time:'12:00',location:'Indoor - Cafeteria',rssi:-71,call_success:1,quality:'Medium'},
+  {id:14,time:'12:15',location:'Outdoor - Parking Lot',rssi:-60,call_success:1,quality:'Strong'},
+  {id:15,time:'12:30',location:'Outdoor - Near Building Wall',rssi:-67,call_success:1,quality:'Medium'},
+  {id:16,time:'12:45',location:'Indoor - Top Floor',rssi:-57,call_success:1,quality:'Strong'},
+  {id:17,time:'13:00',location:'Indoor - Meeting Room',rssi:-86,call_success:0,quality:'Weak'},
+  {id:18,time:'13:15',location:'Outdoor - Campus Gate',rssi:-53,call_success:1,quality:'Strong'},
+];
+
+// ════════════════════════════════════════════════════════════
+//  LOAD DATA & RENDER
+// ════════════════════════════════════════════════════════════
+async function loadAndRender() {
+  let obs = [];
+  try {
+    const r = await fetch(`${API}/data`, { signal: AbortSignal.timeout(4000) });
+    if (r.ok) { const j = await r.json(); obs = j.observations || []; }
+    else throw new Error();
+  } catch { obs = FALLBACK; }
+  if (obs.length === 0) obs = FALLBACK;
+  renderAll(obs);
+}
+
+// ════════════════════════════════════════════════════════════
+//  ANALYSIS HELPERS
+// ════════════════════════════════════════════════════════════
+function groupByLocation(obs) {
+  const map = {};
+  obs.forEach(o => {
+    const k = o.location || 'Unknown';
+    if (!map[k]) map[k] = { rssiSum:0, n:0, drops:0 };
+    map[k].rssiSum += o.rssi; map[k].n++;
+    if (!o.call_success) map[k].drops++;
+  });
+  return Object.entries(map).map(([loc, d]) => ({
+    loc,
+    avgRSSI:   Math.round((d.rssiSum / d.n) * 10) / 10,
+    n:         d.n,
+    drops:     d.drops,
+    failRate:  d.n ? Math.round((d.drops/d.n)*100) : 0,
+    quality:   (d.rssiSum/d.n) >= STRONG ? 'Strong' : (d.rssiSum/d.n) >= WEAK ? 'Medium' : 'Weak',
+  })).sort((a,b) => a.avgRSSI - b.avgRSSI);  // weakest first
+}
+
+// Severity score 1-10: how urgent is this location for improvement?
+function severity(avgRSSI) {
+  const pct = Math.min(1, Math.max(0, (avgRSSI - (-40)) / (-125 - (-40))));
+  return Math.max(1, Math.round(pct * 10));
+}
+
+// ════════════════════════════════════════════════════════════
+//  RENDER ALL SECTIONS
+// ════════════════════════════════════════════════════════════
+function renderAll(obs) {
+  const locs = groupByLocation(obs);
+  const main = document.getElementById('page-main');
+
+  main.innerHTML = `
+    ${renderLocationChart(locs)}
+    ${renderWeakZoneTable(locs)}
+    ${renderRecommendation(locs)}
+    ${renderLogic()}
+    ${renderMTCConcepts()}
+    ${renderDisclaimer()}
+  `;
+
+  // Draw chart after HTML is in DOM
+  drawLocationChart(locs);
+}
+
+// ── Section 1: Chart ───────────────────────────────────────
+function renderLocationChart(locs) {
+  return `
+  <section>
+    <div class="section-hdr">
+      <h2>📊 Average RSSI by Campus Location</h2>
+      <p>All locations ranked from weakest (top) to strongest (bottom). Red bars indicate zones needing immediate attention.</p>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-inner"><canvas id="locChart"></canvas></div>
+    </div>
+  </section>`;
+}
+
+function drawLocationChart(locs) {
+  const canvas = document.getElementById('locChart');
+  if (!canvas) return;
+  const labels = locs.map(l => l.loc);
+  const values = locs.map(l => l.avgRSSI);
+  const colors = values.map(v => v >= STRONG ? 'rgba(52,211,153,.75)' : v >= WEAK ? 'rgba(251,191,36,.75)' : 'rgba(248,113,113,.75)');
+  canvas.style.height = Math.max(300, labels.length * 36) + 'px';
+
+  new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: values, backgroundColor: colors, borderColor: colors.map(c=>c.replace('.75','1')), borderWidth:1.5, borderRadius:6, barPercentage:.65 }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend:{display:false}, tooltip:{ backgroundColor:'#151c2e', borderColor:'rgba(255,255,255,.1)', borderWidth:1, callbacks:{ label: ctx=>`  Avg RSSI: ${ctx.raw} dBm` }}},
+      scales: {
+        x: { min:-125, max:-40, title:{display:true,text:'Average RSSI (dBm)',color:'#4a5872',font:{size:11}}, grid:{color:'rgba(255,255,255,.04)'}, ticks:{color:'#4a5872'} },
+        y: { grid:{display:false}, ticks:{color:'#8b9ab8',font:{size:11}} },
+      },
+    },
+  });
+}
+
+// ── Section 2: Weak Zone Table ─────────────────────────────
+function renderWeakZoneTable(locs) {
+  const rows = locs.map((l, i) => {
+    const sev  = severity(l.avgRSSI);
+    const fill = Math.round((1 - sev/10) * 100);
+    const cls  = l.quality === 'Strong' ? 's' : l.quality === 'Medium' ? 'm' : 'w';
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${l.loc}</td>
+      <td class="rssi-val ${cls}">${l.avgRSSI} dBm</td>
+      <td>${l.n}</td>
+      <td style="color:${l.drops>0?'var(--c-weak)':'var(--c-strong)'}">${l.drops} (${l.failRate}%)</td>
+      <td><span class="q-badge ${l.quality}">${l.quality}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="sev-bar"><div class="sev-fill" style="width:${fill}%"></div></div>
+          <span style="font-size:.78rem;color:var(--txt2)">${sev}/10</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  return `
+  <section>
+    <div class="section-hdr">
+      <h2>🔴 Weak Zone Analysis</h2>
+      <p>Locations ranked by average RSSI (weakest first). Severity score is based on signal level and call failure rate.</p>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="overflow-x:auto">
+        <table class="loc-table">
+          <thead><tr>
+            <th>Rank</th><th>Location</th><th>Avg RSSI</th>
+            <th>Readings</th><th>Call Failures</th><th>Quality</th><th>Severity</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>`;
+}
+
+// ── Section 3: Recommendation ──────────────────────────────
+function renderRecommendation(locs) {
+  const weakLocs = locs.filter(l => l.avgRSSI < WEAK);
+  const primary  = weakLocs.find(l => l.drops > 0) || weakLocs[0] || locs[0];
+  const secondary = weakLocs.filter(l => l !== primary).slice(0, 2);
+
+  let secCards = '';
+  if (secondary.length) {
+    secCards = secondary.map(l => `
+      <div class="rec-secondary">
+        <div class="rec-badge secondary">Secondary Zone</div>
+        <div class="rec-location">📍 ${l.loc}</div>
+        <div class="rec-rssi">${l.avgRSSI} dBm avg</div>
+        <div class="rec-reason">Consistent weak signal with ${l.drops} call failure(s). Installing a signal booster near this area would improve coverage.</div>
+      </div>`).join('');
+  } else {
+    secCards = `<div class="rec-secondary" style="opacity:.6"><div class="rec-reason">No additional weak zones identified. Collect more readings from different locations for a wider analysis.</div></div>`;
+  }
+
+  const primaryRec = primary ? `
+    <div class="rec-primary">
+      <div class="rec-badge primary">⭐ Primary Installation Zone</div>
+      <div class="rec-location">📍 ${primary.loc}</div>
+      <div class="rec-rssi">${primary.avgRSSI} dBm average · ${primary.drops} failed call(s) out of ${primary.n} reading(s)</div>
+      <div class="rec-reason">
+        This location consistently shows the weakest signal with the most call failures in the dataset.
+        Placing a <strong>GSM signal repeater</strong> or signal booster unit near this zone would likely have the greatest impact on campus connectivity.
+        Ensure the repeater antenna faces the nearest external cell tower for best amplification.
+      </div>
+    </div>` : '';
+
+  return `
+  <section>
+    <div class="section-hdr">
+      <h2>📍 Recommended Installation Zones</h2>
+      <p>Based on lowest average RSSI and highest call failure rate in the collected readings.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      ${primaryRec}
+      <div class="cards2">${secCards}</div>
+    </div>
+  </section>`;
+}
+
+// ── Section 4: Recommendation Logic ───────────────────────
+function renderLogic() {
+  const steps = [
+    { n:1, title:'Group readings by location', body:'All observations collected by Phone A are grouped by their location label. For each unique location, the average RSSI and call failure count are computed.' },
+    { n:2, title:'Rank locations by average RSSI (weakest first)', body:'Locations are sorted from weakest average signal to strongest. The most negative average RSSI value (e.g., −112 dBm) indicates the worst coverage zone.' },
+    { n:3, title:'Identify call failure hot-spots', body:'Locations where call failures occurred are flagged. A zone with both low RSSI and call failures is the highest-priority area for installation.' },
+    { n:4, title:'Select primary zone', body:'The location with the weakest signal AND at least one call failure becomes the primary recommendation. If no zone has call failures, the weakest location is selected.' },
+    { n:5, title:'Select secondary zones', body:'All remaining Weak-quality locations (avg RSSI < −85 dBm) are listed as secondary improvement areas.' },
+    { n:6, title:'Compute severity score', body:'Each location receives a severity score from 1-10 based on how far its average RSSI is from the minimum usable level. Score 10 = almost no signal.' },
+  ];
+  return `
+  <section>
+    <div class="section-hdr">
+      <h2>⚙️ How the Recommendation is Computed</h2>
+      <p>A transparent, step-by-step explanation of the logic used to suggest installation zones. This is an academic model based on observed campus readings.</p>
+    </div>
+    <div class="card">
+      ${steps.map(s=>`
+        <div class="logic-step">
+          <div class="step-num">${s.n}</div>
+          <div class="step-body"><h4>${s.title}</h4><p>${s.body}</p></div>
+        </div>`).join('')}
+    </div>
+  </section>`;
+}
+
+// ── Section 5: MTC Concept Mapping ────────────────────────
+function renderMTCConcepts() {
+  const concepts = [
+    {
+      icon:'🎲', name:'Random Experiment & Probability',
+      tag:'Probability Theory',
+      where:'Call outcome (success or failure) for each location',
+      why:'Models uncertainty — each call attempt is a random trial with two possible outcomes: Connected (1) or Dropped (0)',
+      output:'P(Drop) = total failures / total calls; P(Drop|Weak) computed separately per zone',
+    },
+    {
+      icon:'🔗', name:'Conditional Probability',
+      tag:'P(A|B) Analysis',
+      where:'Dashboard statistics panel — P(Drop|Weak), P(Drop|Medium), P(Drop|Strong)',
+      why:'Shows how call quality depends on signal strength category, demonstrating statistical dependency between signal level and call outcome',
+      output:'P(Drop|Weak) is typically 100% or near 100%; P(Drop|Strong) ≈ 0%, confirming RSSI as a reliable predictor',
+    },
+    {
+      icon:'📐', name:'Mean & Variance of Random Variable',
+      tag:'Descriptive Statistics',
+      where:'Statistics panel on main dashboard — Mean RSSI (μ), Variance (σ²), Standard Deviation (σ)',
+      why:'RSSI is treated as a continuous random variable. Mean describes typical signal; variance describes how much signal varies across campus',
+      output:'μ (average RSSI across all readings), σ² (spread), used to assess campus-wide signal quality',
+    },
+    {
+      icon:'📈', name:'Probability Density / Distribution',
+      tag:'Distribution Analysis',
+      where:'RSSI histogram on main dashboard',
+      why:'The histogram approximates the probability density of RSSI values. A wide spread toward weak values indicates poor coverage in many zones',
+      output:'A histogram with most bars in the −85 to −125 range signals poor campus coverage requiring infrastructure improvement',
+    },
+    {
+      icon:'〰️', name:'Signal Modeling (Conceptual)',
+      tag:'GSM Signal Theory',
+      where:'Theoretical basis for RSSI measurement',
+      why:'A GSM carrier is modeled as s(t) = A·cos(2π·f_c·t). RSSI measures the received power of this carrier after propagation loss, wall attenuation, and multipath fading',
+      output:'Understanding why RSSI drops in enclosed spaces — signal power reduces with distance and obstructions, following the log-distance path-loss model',
+    },
+    {
+      icon:'🔢', name:'Feature Vector Representation',
+      tag:'Vector Space Concept',
+      where:'Location-RSSI analysis and the "Average RSSI by Location" bar chart',
+      why:'Each observation is a vector [RSSI, call-outcome, location-index] in a multi-dimensional feature space. Grouping by location maps readings into clusters that reveal coverage patterns',
+      output:'The location chart visually represents each location as a vector projected onto the RSSI axis, sorted to expose the weakest zones at a glance',
+    },
+  ];
+
+  return `
+  <section>
+    <div class="section-hdr">
+      <h2>📚 MTC Concept Mapping</h2>
+      <p>How each Mathematical Theory of Communication concept is applied in this project — with specific examples of where and why each is used.</p>
+    </div>
+    <div class="concept-grid">
+      ${concepts.map(c=>`
+        <div class="concept-card">
+          <div class="cc-icon">${c.icon}</div>
+          <div class="cc-name">${c.name}</div>
+          <div class="cc-tag">${c.tag}</div>
+          <div class="cc-row"><strong>Where used:</strong><br><span>${c.where}</span></div>
+          <div class="cc-row"><strong>Why used:</strong><br><span>${c.why}</span></div>
+          <div class="cc-row"><strong>Output / Result:</strong><br><span>${c.output}</span></div>
+        </div>`).join('')}
+    </div>
+  </section>`;
+}
+
+// ── Section 6: Disclaimer ──────────────────────────────────
+function renderDisclaimer() {
+  return `
+  <section>
+    <div class="disclaimer">
+      <div class="disc-icon">⚠️</div>
+      <div class="disc-body">
+        <h4>Academic Disclaimer</h4>
+        <p>
+          This analysis is a <strong>simplified academic approximation</strong> based on a small number of manually collected campus GSM readings.
+          It is <strong>not</strong> a professional RF propagation study or a certified telecom site survey.
+          Real-world GSM installation planning requires dedicated RF planning tools, anechoic chamber tests, regulatory approvals,
+          and professional site surveys.
+          The recommendations on this page are intended only for educational demonstration within the Mathematical Theory of Communication (MTC) course.
+        </p>
+      </div>
+    </div>
+  </section>`;
+}
+
+// ── Start ──────────────────────────────────────────────────
+loadAndRender();
+</script>
+</body>
+</html>

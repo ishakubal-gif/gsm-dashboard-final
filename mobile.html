@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>GSM Data Input — Phone A</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg-deep:#0b0f1a; --bg-card:#151c2e; --bg-card2:#1a2236;
+      --border:rgba(255,255,255,0.08); --border-hl:rgba(255,255,255,0.14);
+      --txt:#e8ecf5; --txt2:#8b9ab8; --txt3:#4a5872;
+      --blue:#4f8ef7; --green:#34d399; --orange:#fb923c;
+      --red:#f87171; --yellow:#fbbf24; --purple:#a78bfa;
+      --c-strong:#34d399; --c-medium:#fbbf24; --c-weak:#f87171;
+      --r:14px; --t:.2s ease; --font:'Inter',sans-serif; --mono:'JetBrains Mono',monospace;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--font);background:var(--bg-deep);color:var(--txt);min-height:100vh;padding-bottom:48px;overflow-x:hidden}
+
+    /* ── Top bar ── */
+    .top-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;background:rgba(11,15,26,.94);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+    .top-brand{display:flex;align-items:center;gap:10px}
+    .top-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--blue),var(--purple));border-radius:10px;display:grid;place-items:center;font-size:1.1rem;flex-shrink:0}
+    .top-title{font-size:.88rem;font-weight:700}
+    .top-sub{font-size:.68rem;color:var(--txt2)}
+    .ping{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:50px;font-size:.72rem;font-weight:700;border:1px solid var(--border);background:var(--bg-card);color:var(--txt2);white-space:nowrap}
+    .ping.ok{border-color:rgba(52,211,153,.4);color:var(--c-strong);background:rgba(52,211,153,.08)}
+    .ping.err{border-color:rgba(248,113,113,.4);color:var(--c-weak);background:rgba(248,113,113,.08)}
+    .ping-dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+    .ping.ok .ping-dot{animation:blink 1.4s infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+    /* ── Server bar ── */
+    .srv-bar{background:var(--bg-card);border-bottom:1px solid var(--border);padding:11px 18px;display:flex;align-items:center;gap:10px}
+    .srv-lbl{font-size:.72rem;color:var(--txt3);white-space:nowrap}
+    .srv-inp{flex:1;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;color:var(--txt);font-family:var(--mono);font-size:.78rem;outline:none;transition:border-color var(--t)}
+    .srv-inp:focus{border-color:var(--blue)}
+    .srv-btn{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:.75rem;font-weight:700;cursor:pointer;font-family:var(--font);white-space:nowrap}
+
+    /* ── Container ── */
+    .wrap{max-width:480px;margin:0 auto;padding:22px 16px}
+
+    /* ── Cards ── */
+    .card{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:20px;margin-bottom:14px}
+    .card-title{font-size:.95rem;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+    .card-hint{font-size:.75rem;color:var(--txt2);margin-bottom:14px}
+
+    /* ── dBm Help box ── */
+    .help-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;padding:10px 14px;background:rgba(79,142,247,.08);border:1px solid rgba(79,142,247,.25);border-radius:12px;font-size:.82rem;font-weight:600;color:var(--blue);margin-bottom:6px;user-select:none}
+    .help-toggle .arrow{transition:transform var(--t)}
+    .help-toggle.open .arrow{transform:rotate(180deg)}
+    .help-body{display:none;padding:14px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;font-size:.8rem;line-height:1.65;color:var(--txt2)}
+    .help-body.open{display:block}
+    .help-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;margin-bottom:4px}
+    .help-row:last-child{margin-bottom:0}
+    .help-row.strong-row{background:rgba(52,211,153,.08)}
+    .help-row.medium-row{background:rgba(251,191,36,.08)}
+    .help-row.weak-row{background:rgba(248,113,113,.08)}
+    .help-row.vweak-row{background:rgba(248,113,113,.05)}
+    .hr-val{font-family:var(--mono);font-weight:700;min-width:84px;font-size:.82rem}
+    .strong-row .hr-val{color:var(--c-strong)}
+    .medium-row .hr-val{color:var(--c-medium)}
+    .weak-row   .hr-val,.vweak-row .hr-val{color:var(--c-weak)}
+    .help-note{margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.2);font-size:.77rem;color:var(--txt2)}
+
+    /* ── RSSI display ── */
+    .rssi-big{text-align:center;margin-bottom:12px}
+    .rssi-num{font-family:var(--mono);font-size:2.8rem;font-weight:800;line-height:1;transition:color var(--t)}
+    .rssi-lbl{font-size:.82rem;color:var(--txt2);margin-top:3px}
+    input[type=range]{width:100%;-webkit-appearance:none;height:6px;border-radius:50px;background:linear-gradient(90deg,var(--c-weak),var(--c-medium),var(--c-strong));outline:none;margin-bottom:8px}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--txt);border:3px solid var(--bg-deep);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+    input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--txt);border:3px solid var(--bg-deep);cursor:pointer}
+    .range-labels{display:flex;justify-content:space-between;font-size:.65rem;color:var(--txt3);font-family:var(--mono)}
+    .presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+    .preset-btn{flex:1;min-width:52px;padding:8px 4px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card2);color:var(--txt2);font-size:.75rem;font-family:var(--mono);font-weight:600;cursor:pointer;text-align:center;transition:all var(--t)}
+    .preset-btn:hover,.preset-btn.act{border-color:var(--blue);color:var(--blue);background:rgba(79,142,247,.1)}
+    .field-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+    .fld-ico{font-size:1.1rem;width:30px;text-align:center;flex-shrink:0}
+    .fld-inp{flex:1;background:var(--bg-card2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--txt);font-size:.92rem;font-family:var(--font);outline:none;transition:border-color var(--t);-webkit-appearance:none}
+    .fld-inp:focus{border-color:var(--blue)}
+    .fld-inp::placeholder{color:var(--txt3)}
+
+    /* ── Call toggle ── */
+    .call-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .call-btn{padding:16px 10px;border-radius:14px;border:2px solid var(--border);background:var(--bg-card2);color:var(--txt2);font-size:.88rem;font-weight:700;cursor:pointer;text-align:center;transition:all var(--t);font-family:var(--font)}
+    .call-btn .ico{font-size:1.5rem;display:block;margin-bottom:4px}
+    .call-btn.sel-ok{border-color:var(--c-strong);color:var(--c-strong);background:rgba(52,211,153,.1)}
+    .call-btn.sel-fail{border-color:var(--c-weak);color:var(--c-weak);background:rgba(248,113,113,.1)}
+
+    /* ── Time row ── */
+    .time-row{display:flex;gap:10px;margin-top:10px}
+    .time-badge{flex:1;font-family:var(--mono);font-size:.82rem;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:9px 14px;color:var(--txt2)}
+    .time-refresh{padding:9px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card2);color:var(--txt2);font-size:.78rem;cursor:pointer;font-family:var(--font);white-space:nowrap;transition:all var(--t)}
+    .time-refresh:hover{border-color:var(--border-hl);color:var(--txt)}
+
+    /* ── Submit ── */
+    .submit-btn{width:100%;padding:17px;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;border:none;border-radius:20px;font-size:1rem;font-weight:800;font-family:var(--font);cursor:pointer;letter-spacing:.02em;transition:opacity var(--t),transform var(--t);margin-bottom:14px}
+    .submit-btn:active{opacity:.85;transform:scale(.98)}
+    .submit-btn:disabled{opacity:.5;cursor:not-allowed}
+
+    /* ── Toast ── */
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:13px 24px;font-size:.88rem;font-weight:600;z-index:999;transition:transform .35s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;pointer-events:none;min-width:200px;text-align:center}
+    .toast.show{transform:translateX(-50%) translateY(0)}
+    .toast.ok{border-color:rgba(52,211,153,.5);color:var(--c-strong)}
+    .toast.err{border-color:rgba(248,113,113,.5);color:var(--c-weak)}
+
+    /* ── History ── */
+    .sec-lbl{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:8px}
+    .history-card{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:18px 20px}
+    .hist-empty{font-size:.8rem;color:var(--txt3);text-align:center;padding:12px 0}
+    .hist-item{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)}
+    .hist-item:last-child{border-bottom:none;padding-bottom:0}
+    .h-rssi{font-family:var(--mono);font-size:.88rem;font-weight:700;min-width:72px}
+    .h-rssi.strong{color:var(--c-strong)}.h-rssi.medium{color:var(--c-medium)}.h-rssi.weak{color:var(--c-weak)}
+    .h-info{flex:1;overflow:hidden}
+    .h-loc{font-size:.78rem;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .h-time{font-size:.7rem;color:var(--txt3);font-family:var(--mono)}
+    .h-call{font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:50px;white-space:nowrap}
+    .h-call.ok{background:rgba(52,211,153,.12);color:var(--c-strong)}
+    .h-call.fail{background:rgba(248,113,113,.12);color:var(--c-weak)}
+    .reset-row{text-align:center;margin-top:18px}
+    .reset-link{font-size:.75rem;color:var(--txt3);cursor:pointer;text-decoration:underline;text-underline-offset:3px;background:none;border:none;font-family:var(--font);transition:color var(--t)}
+    .reset-link:hover{color:var(--red)}
+  </style>
+</head>
+<body>
+
+<!-- ── Top bar ─────────────────────────────────────── -->
+<div class="top-bar">
+  <div class="top-brand">
+    <div class="top-icon">📡</div>
+    <div>
+      <div class="top-title">Phone A — Data Entry</div>
+      <div class="top-sub">GSM Dashboard · MTC Project</div>
+    </div>
+  </div>
+  <div class="ping err" id="ping">
+    <div class="ping-dot"></div>
+    <span id="ping-txt">Offline</span>
+  </div>
+</div>
+
+<!-- ── Server URL config ─────────────────────────── -->
+<div class="srv-bar">
+  <span class="srv-lbl">Server:</span>
+  <input class="srv-inp" id="srv-url" type="text" placeholder="http://192.168.x.x:3000" autocomplete="off" autocorrect="off" spellcheck="false"/>
+  <button class="srv-btn" onclick="saveServer()">Set</button>
+</div>
+
+<!-- ── Main form ─────────────────────────────────── -->
+<div class="wrap">
+
+  <!-- ── RSSI ─────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">📶 Signal Strength (RSSI)</div>
+    <div class="card-hint">Record from phone Settings → About Phone → Status → Signal Strength</div>
+
+    <!-- dBm explanation box -->
+    <div class="help-toggle" id="help-toggle" onclick="toggleHelp()">
+      <span>❓ What is RSSI / dBm? How do I read it?</span>
+      <span class="arrow">▾</span>
+    </div>
+    <div class="help-body" id="help-body">
+      <p style="margin-bottom:10px;">
+        <strong style="color:var(--txt)">RSSI</strong> (Received Signal Strength Indicator) measures how strong
+        the signal from the nearest mobile tower is at your location. It is measured in
+        <strong style="color:var(--txt)">dBm</strong> (decibels relative to 1 milliwatt).
+      </p>
+      <p style="margin-bottom:10px;">
+        📌 <strong style="color:var(--txt)">Important:</strong> RSSI values are always <strong style="color:var(--txt)">negative</strong>.
+        A value <em>closer to zero</em> means a <em>stronger</em> signal.
+        A value further from zero (like −110) means a <em>weaker</em> signal.
+      </p>
+      <div class="help-row strong-row">
+        <div class="hr-val">−55 dBm</div>
+        <div>✅ <strong>Strong</strong> — excellent signal, calls always connect</div>
+      </div>
+      <div class="help-row medium-row">
+        <div class="hr-val">−75 dBm</div>
+        <div>⚠️ <strong>Medium</strong> — usable signal, occasional issues indoors</div>
+      </div>
+      <div class="help-row weak-row">
+        <div class="hr-val">−95 dBm</div>
+        <div>🔴 <strong>Weak</strong> — poor signal, calls may drop</div>
+      </div>
+      <div class="help-row vweak-row">
+        <div class="hr-val">−115 dBm</div>
+        <div>❌ <strong>Very Weak</strong> — almost no signal, basements / elevators</div>
+      </div>
+      <div class="help-note">
+        💡 <strong>Why we collect this:</strong> RSSI + call result + location together let us identify
+        which campus areas have poor GSM coverage and need a signal repeater or improvement.
+      </div>
+    </div>
+
+    <!-- Big RSSI display -->
+    <div class="rssi-big" style="margin-top:14px;">
+      <div class="rssi-num" id="rssi-num">−75</div>
+      <div class="rssi-lbl">dBm &nbsp;·&nbsp; <span id="rssi-qlbl" style="color:var(--c-medium)">Medium</span></div>
+    </div>
+
+    <!-- Slider: −125 to −40 -->
+    <input type="range" id="rssi-range" min="-125" max="-40" step="1" value="-75" oninput="onSlider(this.value)"/>
+    <div class="range-labels">
+      <span>−125 (No Signal)</span>
+      <span>−85 (Weak Limit)</span>
+      <span>−65 (Med/Strong)</span>
+      <span>−40</span>
+    </div>
+
+    <!-- Quick presets -->
+    <div class="presets">
+      <button class="preset-btn" onclick="setRSSI(-55)">−55</button>
+      <button class="preset-btn" onclick="setRSSI(-70)">−70</button>
+      <button class="preset-btn" onclick="setRSSI(-85)">−85</button>
+      <button class="preset-btn" onclick="setRSSI(-100)">−100</button>
+      <button class="preset-btn" onclick="setRSSI(-115)">−115</button>
+    </div>
+
+    <!-- Manual entry -->
+    <div class="field-row">
+      <span class="fld-ico">✏️</span>
+      <input class="fld-inp" id="rssi-manual" type="number" placeholder="Or type exact value, e.g. −72" min="-125" max="-20" oninput="onManual(this.value)"/>
+    </div>
+  </div>
+
+  <!-- ── Call Result ───────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">📞 Call Result</div>
+    <div class="card-hint">
+      From this phone, call Phone B. Did it connect?&nbsp;
+      <span style="color:var(--txt3);">This tells us which locations have call failures.</span>
+    </div>
+    <div class="call-grid">
+      <button class="call-btn" id="btn-ok"   onclick="selectCall(1)"><span class="ico">✅</span>Connected</button>
+      <button class="call-btn" id="btn-fail" onclick="selectCall(0)"><span class="ico">❌</span>Dropped</button>
+    </div>
+  </div>
+
+  <!-- ── Location ──────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">📍 Location</div>
+    <div class="card-hint">Describe where you are. Be specific — this is used to map weak zones on campus.</div>
+    <div class="field-row">
+      <span class="fld-ico">🗺️</span>
+      <input class="fld-inp" id="location" type="text" placeholder="e.g. Indoor - Classroom Center" list="loc-list" autocomplete="off"/>
+    </div>
+    <datalist id="loc-list">
+      <option value="Outdoor - Open Ground">
+      <option value="Outdoor - Rooftop">
+      <option value="Outdoor - Parking Lot">
+      <option value="Outdoor - Campus Gate">
+      <option value="Outdoor - Near Building Wall">
+      <option value="Indoor - Classroom Center">
+      <option value="Indoor - Near Window">
+      <option value="Indoor - Corridor">
+      <option value="Indoor - Library">
+      <option value="Indoor - Cafeteria">
+      <option value="Indoor - Elevator">
+      <option value="Indoor - Basement Staircase">
+      <option value="Indoor - Basement Center">
+      <option value="Indoor - Server Room">
+      <option value="Indoor - Meeting Room">
+      <option value="Indoor - Ground Floor Room">
+      <option value="Indoor - Top Floor">
+      <option value="Indoor - Underground Parking">
+    </datalist>
+  </div>
+
+  <!-- ── Time ──────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">🕐 Timestamp</div>
+    <div class="card-hint">Auto-set to current time. Tap Refresh to update.</div>
+    <div class="time-row">
+      <div class="time-badge" id="time-disp">—</div>
+      <button class="time-refresh" onclick="refreshTime()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <!-- ── Submit ────────────────────────────────────── -->
+  <button class="submit-btn" id="submit-btn" onclick="submit()">
+    📤 Send Reading to Dashboard
+  </button>
+
+  <!-- ── History ───────────────────────────────────── -->
+  <p class="sec-lbl">Last Submitted Readings</p>
+  <div class="history-card">
+    <div id="hist-count" style="font-size:.82rem;font-weight:700;color:var(--txt2);margin-bottom:12px;">No readings yet this session</div>
+    <div id="hist-list"><div class="hist-empty">Submit your first reading ↑</div></div>
+  </div>
+
+  <div class="reset-row">
+    <button class="reset-link" onclick="clearAll()">⚠️ Clear all server data</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════════════════
+const DEFAULT_URL = window.location.origin.startsWith('http')
+  ? window.location.origin
+  : 'http://localhost:3000';
+
+function getAPI() { return localStorage.getItem('gsm_server') || DEFAULT_URL; }
+
+document.getElementById('srv-url').value = getAPI();
+
+function saveServer() {
+  let u = document.getElementById('srv-url').value.trim();
+  if (!u.startsWith('http')) u = 'http://' + u;
+  while (u.endsWith('/')) u = u.slice(0, -1);
+  localStorage.setItem('gsm_server', u);
+  document.getElementById('srv-url').value = u;
+  toast('✅ Server URL saved', 'ok');
+  ping();
+}
+
+// ── Quality helper ──────────────────────────────────────
+function quality(rssi) {
+  if (rssi >= -65) return { label: 'Strong', color: 'var(--c-strong)', cls: 'strong' };
+  if (rssi >= -85) return { label: 'Medium', color: 'var(--c-medium)', cls: 'medium' };
+  return              { label: 'Weak',   color: 'var(--c-weak)',   cls: 'weak' };
+}
+
+// ── RSSI state ──────────────────────────────────────────
+let currentRSSI = -75;
+
+function updateRSSIUI(val) {
+  currentRSSI = val;
+  const q = quality(val);
+  const numEl = document.getElementById('rssi-num');
+  const lblEl = document.getElementById('rssi-qlbl');
+  numEl.textContent = val;
+  numEl.style.color = q.color;
+  lblEl.textContent = q.label;
+  lblEl.style.color = q.color;
+  document.getElementById('rssi-range').value = val;
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.toggle('act', parseInt(b.textContent.replace('−', '-')) === val);
+  });
+}
+
+function onSlider(v){ document.getElementById('rssi-manual').value=''; updateRSSIUI(parseInt(v)); }
+function onManual(v){ const n=parseInt(v); if(!isNaN(n)&&n>=-125&&n<=-20) updateRSSIUI(n); }
+function setRSSI(v) { document.getElementById('rssi-manual').value=''; updateRSSIUI(v); }
+
+updateRSSIUI(-75);
+
+// ── toggleHelp ──────────────────────────────────────────
+function toggleHelp() {
+  const t = document.getElementById('help-toggle');
+  const b = document.getElementById('help-body');
+  t.classList.toggle('open');
+  b.classList.toggle('open');
+}
+
+// ── Call result ─────────────────────────────────────────
+let selectedCall = null;
+function selectCall(v) {
+  selectedCall = v;
+  document.getElementById('btn-ok').className   = 'call-btn' + (v===1 ? ' sel-ok' : '');
+  document.getElementById('btn-fail').className = 'call-btn' + (v===0 ? ' sel-fail' : '');
+}
+
+// ── Time ────────────────────────────────────────────────
+function refreshTime() {
+  const t = new Date().toLocaleTimeString('en-IN', { hour12:false, hour:'2-digit', minute:'2-digit' });
+  document.getElementById('time-disp').textContent = t;
+  return t;
+}
+refreshTime();
+
+// ── Ping ────────────────────────────────────────────────
+async function ping() {
+  const el = document.getElementById('ping');
+  const tx = document.getElementById('ping-txt');
+  try {
+    const r = await fetch(`${getAPI()}/api/status`, { signal: AbortSignal.timeout(3000) });
+    if (r.ok) {
+      const d = await r.json();
+      el.className = 'ping ok';
+      tx.textContent = `Online · ${d.readings} readings`;
+    } else throw new Error();
+  } catch {
+    el.className = 'ping err';
+    tx.textContent = 'Offline';
+  }
+}
+ping(); setInterval(ping, 5000);
+
+// ── Submit ──────────────────────────────────────────────
+let history = [];
+
+async function submit() {
+  if (selectedCall === null) { toast('⚠️ Select call result first', 'err'); return; }
+  const loc  = document.getElementById('location').value.trim() || 'Unknown Location';
+  const time = refreshTime();
+  const btn  = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = '⏳ Sending…';
+  try {
+    const r = await fetch(`${getAPI()}/api/data`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ rssi: currentRSSI, call_success: selectedCall, location: loc, time }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    toast(`✅ Reading #${d.reading?.id} saved`, 'ok');
+    history.unshift({ rssi: currentRSSI, call_success: selectedCall, location: loc, time });
+    if (history.length > 8) history.pop();
+    renderHistory();
+    selectCall(null);
+    document.getElementById('location').value = '';
+    refreshTime();
+  } catch(e) {
+    toast(`❌ ${e.message}`, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = '📤 Send Reading to Dashboard';
+  }
+}
+
+function renderHistory() {
+  const list = document.getElementById('hist-list');
+  const cnt  = document.getElementById('hist-count');
+  cnt.textContent = `${history.length} reading(s) this session`;
+  if (!history.length) { list.innerHTML = '<div class="hist-empty">No readings</div>'; return; }
+  list.innerHTML = history.map(r => {
+    const q = quality(r.rssi);
+    const cHtml = r.call_success===1 ? '<span class="h-call ok">Connected</span>' : '<span class="h-call fail">Dropped</span>';
+    return `<div class="hist-item"><div class="h-rssi ${q.cls}">${r.rssi} dBm</div><div class="h-info"><div class="h-loc">${r.location}</div><div class="h-time">${r.time}</div></div>${cHtml}</div>`;
+  }).join('');
+}
+
+async function clearAll() {
+  if (!confirm('Delete ALL readings from server?')) return;
+  try {
+    const r = await fetch(`${getAPI()}/api/data`, { method:'DELETE', signal: AbortSignal.timeout(4000) });
+    if (!r.ok) throw new Error();
+    toast('🗑️ All data cleared', 'ok');
+    history = []; renderHistory();
+  } catch { toast('❌ Could not clear', 'err'); }
+}
+
+// ── Toast ────────────────────────────────────────────────
+let tTimer;
+function toast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `toast ${type} show`;
+  clearTimeout(tTimer); tTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+</script>
+</body>
+</html>
